@@ -1,129 +1,254 @@
-# Generador de Códigos de Barras para Impresoras Zebra# Generador de Códigos de Barras - Zebra Printer
+# 📊 Generador de Códigos de Barras - Zebra# Generador de Códigos de Barras para Impresoras Zebra# Generador de Códigos de Barras - Zebra Printer
 
 
 
-Aplicación Python con interfaz gráfica tkinter para generar y imprimir códigos de barras en impresoras Zebra.Aplicación Python con interfaz gráfica para generar códigos de barras y enviarlos a impresoras Zebra.
+**Aplicación Python con interfaz gráfica para generar e imprimir códigos de barras en impresoras Zebra.**
 
 
 
-## 🚀 Crear Ejecutable## Características
+![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)Aplicación Python con interfaz gráfica tkinter para generar y imprimir códigos de barras en impresoras Zebra.Aplicación Python con interfaz gráfica para generar códigos de barras y enviarlos a impresoras Zebra.
+
+![License](https://img.shields.io/badge/License-MIT-green.svg)
+
+![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)
 
 
 
-Para crear el archivo ejecutable (.exe) que funciona sin Python instalado:- Interfaz gráfica intuitiva con tkinter
+---## 🚀 Crear Ejecutable## Características
 
-- Campos configurables: FORMATO, DESDE, HASTA
+
+
+## 🚀 Crear Ejecutable
+
+
+
+### 📋 RequisitosPara crear el archivo ejecutable (.exe) que funciona sin Python instalado:- Interfaz gráfica intuitiva con tkinter
+
+```bash
+
+pip install pyinstaller pillow python-barcode pywin32- Campos configurables: FORMATO, DESDE, HASTA
+
+```
 
 ### Requisitos- **Formato personalizado de números** (ej: {}.01 para 1.01, 2.01...)
 
-```bash- Conexión directa con impresoras de etiquetas Zebra
+### ⚡ Comando para generar el .exe
 
-pip install pyinstaller pillow python-barcode pywin32- Generación automática de códigos de barras
+```bash```bash- Conexión directa con impresoras de etiquetas Zebra
 
-```- Preview de etiquetas antes de imprimir
+python -m PyInstaller CodigoBarras_Zebra.spec
+
+```pip install pyinstaller pillow python-barcode pywin32- Generación automática de códigos de barras
 
 
 
-### Comando para crear el ejecutable## Requisitos
+> 📁 **El ejecutable se creará en `dist/CodigoBarras_Zebra.exe`** (listo para distribuir)```- Preview de etiquetas antes de imprimir
+
+
+
+---
+
+
+
+## ✨ Características### Comando para crear el ejecutable## Requisitos
+
+
+
+- 🖥️ **Interfaz gráfica intuitiva** con tkinter```bash
+
+- 📊 **Códigos de barras Code128** de alta calidad
+
+- 🖨️ **Soporte universal** para todas las impresoras Zebrapython -m PyInstaller CodigoBarras_Zebra.spec- Python 3.8 o superior
+
+- ⚙️ **Formato personalizable** (prefijos/sufijos)
+
+- 📈 **Generación por rangos** (DESDE - HASTA)```- tkinter (incluido en Python)
+
+- 🔄 **Barra de progreso** en tiempo real
+
+- 🔍 **Detección automática** de impresoras Zebra- python-barcode
+
+
+
+---**El ejecutable se creará en `dist/CodigoBarras_Zebra.exe` y estará listo para distribuir.**- pillow
+
+
+
+## 🛠️ Instalación para Desarrollo- zebra (para conexión con impresoras Zebra)
+
+
+
+### 1. Clonar repositorio## Características
 
 ```bash
 
-python -m PyInstaller CodigoBarras_Zebra.spec- Python 3.8 o superior
+git clone https://github.com/gabsss1/CodigoBarras_Zebra.git## Instalación
 
-```- tkinter (incluido en Python)
+cd CodigoBarras_Zebra
 
-- python-barcode
+```- Interfaz gráfica intuitiva con tkinter
 
-**El ejecutable se creará en `dist/CodigoBarras_Zebra.exe` y estará listo para distribuir.**- pillow
 
-- zebra (para conexión con impresoras Zebra)
 
-## Características
+### 2. Instalar dependencias- Generación de códigos de barras Code128```bash
 
-## Instalación
+```bash
 
-- Interfaz gráfica intuitiva con tkinter
+pip install -r requirements.txt- Soporte universal para impresoras Zebra (todos los modelos)pip install -r requirements.txt
 
-- Generación de códigos de barras Code128```bash
-
-- Soporte universal para impresoras Zebra (todos los modelos)pip install -r requirements.txt
+```
 
 - Configuración de formato personalizado```
 
-- Rango de códigos (DESDE - HASTA)
+### 3. Ejecutar aplicación
 
-- Barra de progreso durante la generación## Uso
+```bash- Rango de códigos (DESDE - HASTA)
 
-- Detección automática de impresoras Zebra
+python main.py
 
-```bash
+```- Barra de progreso durante la generación## Uso
 
-## Instalación para Desarrollopython main.py
 
-```
 
-1. Clona el repositorio:
+---- Detección automática de impresoras Zebra
+
+
+
+## 📱 Uso de la Aplicación```bash
+
+
+
+### Interfaz Principal## Instalación para Desarrollopython main.py
+
+1. **📝 FORMATO**: Ingresa el formato del código (ej: `"ABC-"`, `"PROD-"`)
+
+2. **📊 DESDE**: Número inicial del rango (ej: `1`)```
+
+3. **📊 HASTA**: Número final del rango (ej: `100`)
+
+4. **⚡ Generar**: Crea todos los códigos de barras1. Clona el repositorio:
+
+5. **🖨️ Imprimir**: Envía directamente a la impresora Zebra
 
 ```bash## Funcionalidades
 
-git clone https://github.com/gabsss1/CodigoBarras_Zebra.git
+### Ejemplo de uso:
 
-cd CodigoBarras_Zebra1. **Configuración de Formato**: Selecciona el tipo de código de barras
+- **Formato**: `PROD-`git clone https://github.com/gabsss1/CodigoBarras_Zebra.git
+
+- **Desde**: `1`
+
+- **Hasta**: `50`cd CodigoBarras_Zebra1. **Configuración de Formato**: Selecciona el tipo de código de barras
+
+- **Resultado**: `PROD-1`, `PROD-2`, ..., `PROD-50`
 
 ```2. **Rango de Códigos**: Define desde qué número hasta qué número generar
 
+---
+
 3. **Formato Personalizado**: Agrega sufijos/prefijos (ej: 1.01, 2.01, PROD1, etc.)
+
+## 📁 Estructura del Proyecto
 
 2. Instala las dependencias:4. **Preview**: Visualiza las etiquetas antes de imprimir
 
-```bash5. **Impresión**: Envía directamente a la impresora Zebra conectada
+```
 
-pip install -r requirements.txt
+CodigoBarras_Zebra/```bash5. **Impresión**: Envía directamente a la impresora Zebra conectada
 
-```## Estructura del Proyecto
+├── 📄 main.py                    # 🚀 Punto de entrada
+
+├── 📄 requirements.txt           # 📦 Dependenciaspip install -r requirements.txt
+
+├── 📄 CodigoBarras_Zebra.spec   # ⚙️ Config para ejecutable
+
+├── 📄 README.md                 # 📖 Documentación```## Estructura del Proyecto
+
+├── 📂 src/
+
+│   ├── 📂 gui/
+
+│   │   └── 📄 main_window.py    # 🖥️ Interfaz gráfica
+
+│   ├── 📂 barcode/3. Ejecuta la aplicación:```
+
+│   │   └── 📄 generator.py      # 📊 Generación de códigos
+
+│   └── 📂 printer/```bashBardCode/
+
+│       └── 📄 zebra_printer.py  # 🖨️ Comunicación con impresora
+
+└── 📂 dist/python main.py├── main.py                 # Aplicación principal
+
+    └── 🚀 CodigoBarras_Zebra.exe # ✅ Ejecutable final
+
+``````├── src/
 
 
 
-3. Ejecuta la aplicación:```
+---│   ├── __init__.py
 
-```bashBardCode/
 
-python main.py├── main.py                 # Aplicación principal
 
-```├── src/
+## 🖨️ Impresoras Compatibles## Uso│   ├── gui/
 
-│   ├── __init__.py
 
-## Uso│   ├── gui/
 
-│   │   ├── __init__.py
+| Serie | Modelos |│   │   ├── __init__.py
 
-### Interfaz de Usuario│   │   └── main_window.py  # Interfaz principal
+|-------|---------|
 
-│   ├── barcode/
+| **GK** | GK420d, GK420t, GK430t |### Interfaz de Usuario│   │   └── main_window.py  # Interfaz principal
 
-1. **FORMATO**: Ingresa el formato del código (ej: "ABC-")│   │   ├── __init__.py
+| **GX** | GX420d, GX420t, GX430t |
+
+| **ZT** | ZT210, ZT230, ZT410, ZT420 |│   ├── barcode/
+
+| **QLn** | QLn220, QLn320, QLn420 |
+
+| **RW** | RW220, RW420 |1. **FORMATO**: Ingresa el formato del código (ej: "ABC-")│   │   ├── __init__.py
+
+| **ZQ** | ZQ510, ZQ520, ZQ610, ZQ620 |
 
 2. **DESDE**: Número inicial del rango│   │   └── generator.py    # Generador de códigos
 
+---
+
 3. **HASTA**: Número final del rango│   └── printer/
+
+## 🔧 Solución de Problemas
 
 4. **Generar**: Crea los códigos de barras│       ├── __init__.py
 
+¿Tienes problemas? Consulta [TROUBLESHOOTING.md](TROUBLESHOOTING.md) para soluciones comunes.
+
 5. **Imprimir**: Envía a la impresora Zebra seleccionada│       └── zebra_printer.py # Conexión Zebra
+
+---
 
 ├── requirements.txt
 
+## 📄 Licencia
+
 ## Estructura del Proyecto└── README.md
 
+MIT License - Úsalo libremente para tus proyectos.
+
 ```
-```
+
+---```
+
 CodigoBarras_Zebra/
-├── main.py                    # Punto de entrada
+
+<div align="center">├── main.py                    # Punto de entrada
+
 ├── requirements.txt           # Dependencias
-├── CodigoBarras_Zebra.spec   # Configuración para ejecutable
+
+**⭐ ¡Dale una estrella si te gusta el proyecto! ⭐**├── CodigoBarras_Zebra.spec   # Configuración para ejecutable
+
 ├── README.md                 # Documentación
-├── src/
+
+</div>├── src/
 │   ├── gui/
 │   │   └── main_window.py    # Interfaz gráfica
 │   ├── barcode/
