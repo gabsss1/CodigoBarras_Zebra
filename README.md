@@ -1,63 +1,122 @@
-# 📊 Generador de Códigos de Barras - Zebra# Generador de Códigos de Barras para Impresoras Zebra# Generador de Códigos de Barras - Zebra Printer
+# Generador de Códigos de Barras para Impresoras Zebra# 📊 Generador de Códigos de Barras - Zebra# Generador de Códigos de Barras para Impresoras Zebra# Generador de Códigos de Barras - Zebra Printer
 
 
 
-**Aplicación Python con interfaz gráfica para generar e imprimir códigos de barras en impresoras Zebra.**
+Aplicación simple para generar códigos de barras y enviarlos a impresoras Zebra.
 
 
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)Aplicación Python con interfaz gráfica tkinter para generar y imprimir códigos de barras en impresoras Zebra.Aplicación Python con interfaz gráfica para generar códigos de barras y enviarlos a impresoras Zebra.
-
-![License](https://img.shields.io/badge/License-MIT-green.svg)
-
-![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)
+## Crear Ejecutable**Aplicación Python con interfaz gráfica para generar e imprimir códigos de barras en impresoras Zebra.**
 
 
 
----## 🚀 Crear Ejecutable## Características
-
-
-
-## 🚀 Crear Ejecutable
-
-
-
-### 📋 RequisitosPara crear el archivo ejecutable (.exe) que funciona sin Python instalado:- Interfaz gráfica intuitiva con tkinter
+**Requisitos:**
 
 ```bash
 
-pip install pyinstaller pillow python-barcode pywin32- Campos configurables: FORMATO, DESDE, HASTA
+pip install pyinstaller pillow python-barcode pywin32![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)Aplicación Python con interfaz gráfica tkinter para generar y imprimir códigos de barras en impresoras Zebra.Aplicación Python con interfaz gráfica para generar códigos de barras y enviarlos a impresoras Zebra.
 
 ```
 
-### Requisitos- **Formato personalizado de números** (ej: {}.01 para 1.01, 2.01...)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-### ⚡ Comando para generar el .exe
+**Comando:**
 
-```bash```bash- Conexión directa con impresoras de etiquetas Zebra
+```bash![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)
 
 python -m PyInstaller CodigoBarras_Zebra.spec
 
-```pip install pyinstaller pillow python-barcode pywin32- Generación automática de códigos de barras
+```
 
 
+
+El ejecutable se crea en `dist/CodigoBarras_Zebra.exe`---## 🚀 Crear Ejecutable## Características
+
+
+
+## Instalación
+
+
+
+```bash## 🚀 Crear Ejecutable
+
+git clone https://github.com/gabsss1/CodigoBarras_Zebra.git
+
+cd CodigoBarras_Zebra
+
+pip install -r requirements.txt
+
+python main.py### 📋 RequisitosPara crear el archivo ejecutable (.exe) que funciona sin Python instalado:- Interfaz gráfica intuitiva con tkinter
+
+```
+
+```bash
+
+## Uso
+
+pip install pyinstaller pillow python-barcode pywin32- Campos configurables: FORMATO, DESDE, HASTA
+
+1. **FORMATO**: Ingresa el prefijo (ejemplo: "ABC-")
+
+2. **DESDE**: Número inicial (ejemplo: 1)```
+
+3. **HASTA**: Número final (ejemplo: 100)
+
+4. **Generar**: Crear los códigos### Requisitos- **Formato personalizado de números** (ej: {}.01 para 1.01, 2.01...)
+
+5. **Imprimir**: Enviar a impresora Zebra
+
+### ⚡ Comando para generar el .exe
+
+## Características
+
+```bash```bash- Conexión directa con impresoras de etiquetas Zebra
+
+- Interfaz gráfica simple
+
+- Códigos de barras Code128python -m PyInstaller CodigoBarras_Zebra.spec
+
+- Compatible con impresoras Zebra (GK, GX, ZT, QLn, RW, ZQ)
+
+- Generación por rangos```pip install pyinstaller pillow python-barcode pywin32- Generación automática de códigos de barras
+
+- Detección automática de impresoras
+
+
+
+## Estructura
 
 > 📁 **El ejecutable se creará en `dist/CodigoBarras_Zebra.exe`** (listo para distribuir)```- Preview de etiquetas antes de imprimir
 
+```
 
+CodigoBarras_Zebra/
 
----
+├── main.py
 
+├── requirements.txt---
 
+├── CodigoBarras_Zebra.spec
 
-## ✨ Características### Comando para crear el ejecutable## Requisitos
+├── src/
 
+│   ├── gui/main_window.py
 
+│   ├── barcode/generator.py## ✨ Características### Comando para crear el ejecutable## Requisitos
+
+│   └── printer/zebra_printer.py
+
+└── dist/CodigoBarras_Zebra.exe
+
+```
 
 - 🖥️ **Interfaz gráfica intuitiva** con tkinter```bash
 
+## Licencia
+
 - 📊 **Códigos de barras Code128** de alta calidad
 
+MIT License
 - 🖨️ **Soporte universal** para todas las impresoras Zebrapython -m PyInstaller CodigoBarras_Zebra.spec- Python 3.8 o superior
 
 - ⚙️ **Formato personalizable** (prefijos/sufijos)
