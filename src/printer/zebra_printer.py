@@ -2,7 +2,6 @@
 Módulo para conexión e impresión en impresoras Zebra
 Maneja la comunicación ZPL y envío de etiquetas
 """
-import socket
 import win32print
 import win32ui
 import win32con
@@ -14,9 +13,6 @@ class ZebraPrinter:
     
     def __init__(self):
         self.printer_name = None
-        self.connection_type = 'USB'  # USB, Network, Serial
-        self.ip_address = None
-        self.port = 9100  # Puerto estándar para impresoras Zebra
         
     def get_available_printers(self):
         """Obtiene lista de impresoras disponibles en el sistema"""
@@ -35,16 +31,12 @@ class ZebraPrinter:
         """Establece la impresora a utilizar"""
         self.printer_name = printer_name
         
-    def set_network_printer(self, ip_address, port=9100):
-        """Configura impresora de red"""
-        self.connection_type = 'Network'
-        self.ip_address = ip_address
-        self.port = port
+
         
     def generate_zpl_code(self, barcode_value, barcode_type='CODE128', 
                          x_pos=50, y_pos=50, width=2, height=50):
         """
-        Genera código ZPL optimizado para impresora Zebra GK420t
+        Genera código ZPL universal compatible con todas las impresoras Zebra
         
         Args:
             barcode_value (str): Valor del código de barras
@@ -70,12 +62,9 @@ class ZebraPrinter:
         
         zpl_barcode = zpl_formats.get(barcode_type, '^BC')
         
-        # ZPL optimizado para GK420t - incluye comandos de configuración
+        # ZPL universal compatible con todos los modelos Zebra
+        # Sin configuraciones específicas de modelo
         zpl_code = f"""^XA
-^MMT
-^PW812
-^LL0203
-^LS0
 ^FO{x_pos},{y_pos}
 {zpl_barcode}N,{height},Y,N,N
 ^FD{barcode_value}^FS
@@ -84,22 +73,7 @@ class ZebraPrinter:
         
         return zpl_code
     
-    def print_via_network(self, zpl_code):
-        """Envía código ZPL a impresora por red"""
-        try:
-            if not self.ip_address:
-                raise Exception("Dirección IP no configurada")
-                
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(10)
-            sock.connect((self.ip_address, self.port))
-            sock.send(zpl_code.encode('utf-8'))
-            sock.close()
-            return True
-            
-        except Exception as e:
-            print(f"Error imprimiendo por red: {str(e)}")
-            return False
+
     
     def print_via_windows(self, zpl_code):
         """Envía código ZPL a impresora Windows con manejo mejorado de errores"""
@@ -322,87 +296,35 @@ class ZebraPrinter:
             print(f"ERROR en método alternativo: {str(e)}")
             return False
 
-    def is_pdf_printer(self):
-        """Detecta si la impresora seleccionada es una impresora PDF"""
-        if not self.printer_name:
-            return False
-        
-        pdf_keywords = ['pdf', 'xps', 'onenote', 'fax']
-        printer_lower = self.printer_name.lower()
-        return any(keyword in printer_lower for keyword in pdf_keywords)
-    
     def is_zebra_printer(self):
         """Detecta si la impresora es una Zebra que soporta ZPL"""
         if not self.printer_name:
             return False
         
-        zebra_keywords = ['zebra', 'zdesigner', 'gk420', 'gx420', 'zt230', 'zt410', 'zp450']
+        # Lista extendida de impresoras Zebra compatibles
+        zebra_keywords = [
+            'zebra', 'zdesigner',
+            # Modelos de escritorio
+            'gk420', 'gx420', 'gx430', 'gk430', 'gx430t',
+            'zp450', 'zp500', 'zp505',
+            'lp2824', 'lp2844', 'tlp2824', 'tlp2844',
+            # Modelos industriales
+            'zt230', 'zt410', 'zt420', 'zt610', 'zt620',
+            'zm400', 'zm600', 'zt510', 'zt610r',
+            # Modelos móviles
+            'qln220', 'qln320', 'qln420', 'ql220', 'ql320', 'ql420',
+            'rw220', 'rw420', 'zq500', 'zq600', 'zq300',
+            # Modelos legacy y otros
+            's4m', 'zm', 'xi', 'stripe', '105sl', '110xi4', '140xi4', '170xi4',
+            'zd220', 'zd410', 'zd420', 'zd500', 'zd620'
+        ]
+        
         printer_lower = self.printer_name.lower()
         return any(keyword in printer_lower for keyword in zebra_keywords)
     
-    def get_printer_capabilities(self):
-        """Obtiene información sobre las capacidades de la impresora"""
-        if not self.printer_name:
-            return {}
-        
-        try:
-            hprinter = win32print.OpenPrinter(self.printer_name)
-            printer_info = win32print.GetPrinter(hprinter, 2)
-            win32print.ClosePrinter(hprinter)
-            
-            # Decodificar estado de la impresora
-            status = printer_info.get('Status', 0)
-            status_msg = self.decode_printer_status(status)
-            
-            return {
-                'name': printer_info.get('pPrinterName', ''),
-                'status': status,
-                'status_message': status_msg,
-                'driver': printer_info.get('pDriverName', ''),
-                'port': printer_info.get('pPortName', ''),
-                'is_zebra': self.is_zebra_printer(),
-                'is_pdf': self.is_pdf_printer()
-            }
-        except Exception as e:
-            print(f"Error obteniendo capacidades de impresora: {str(e)}")
-            return {}
+
     
-    def decode_printer_status(self, status):
-        """Decodifica el estado de la impresora"""
-        status_codes = {
-            0: "Lista (OK)",
-            1: "Pausada",
-            2: "Error - Verificar impresora",
-            3: "Eliminando trabajo",
-            4: "Imprimiendo",
-            8: "Sin papel",
-            16: "No disponible",
-            32: "Esperando",
-            64: "Procesando",
-            128: "Inicializando",
-            256: "Calentando",
-            512: "Toner/Tinta bajo",
-            1024: "Sin toner/tinta",
-            2048: "Atasco de papel",
-            4096: "Problema con papel",
-            8192: "Fuera de línea",
-            16384: "Memoria insuficiente",
-            32768: "Tapa abierta",
-            65536: "Error del servidor",
-            131072: "Error de energía",
-            262144: "No hay respuesta"
-        }
-        
-        if status == 0:
-            return status_codes[0]
-        
-        # Puede haber múltiples flags activos
-        active_statuses = []
-        for code, message in status_codes.items():
-            if code > 0 and (status & code):
-                active_statuses.append(message)
-        
-        return " | ".join(active_statuses) if active_statuses else f"Estado desconocido ({status})"
+
     
     def print_barcode(self, barcode_value, barcode_type='CODE128', copies=1, use_image_fallback=True):
         """
@@ -420,16 +342,8 @@ class ZebraPrinter:
         try:
             print(f"DEBUG: Imprimiendo código '{barcode_value}' tipo '{barcode_type}' en {self.printer_name}")
             
-            # Obtener información de la impresora
-            capabilities = self.get_printer_capabilities()
-            print(f"DEBUG: Capacidades de impresora: {capabilities}")
-            
             # Estrategia de impresión basada en el tipo de impresora
-            if capabilities.get('is_pdf', False):
-                print("DEBUG: Impresora PDF/Virtual detectada, usando impresión como imagen...")
-                return self.print_barcode_as_image(barcode_value, barcode_type, copies)
-            
-            elif capabilities.get('is_zebra', False):
+            if self.is_zebra_printer():
                 print("DEBUG: Impresora Zebra detectada, intentando ZPL primero...")
                 
                 # Generar código ZPL optimizado
@@ -439,12 +353,8 @@ class ZebraPrinter:
                 if copies > 1:
                     zpl_code = zpl_code.replace('^XZ', f'^PQ{copies}\n^XZ')
                 
-                # Intentar impresión ZPL
-                success = False
-                if self.connection_type == 'Network':
-                    success = self.print_via_network(zpl_code)
-                else:
-                    success = self.print_via_windows(zpl_code)
+                # Intentar impresión ZPL via Windows
+                success = self.print_via_windows(zpl_code)
                 
                 # Si ZPL falla, usar fallback
                 if not success and use_image_fallback:
@@ -504,267 +414,20 @@ class ZebraPrinter:
     def test_connection(self):
         """Prueba la conexión con la impresora"""
         try:
-            if self.connection_type == 'Network':
-                if not self.ip_address:
-                    return False, "Dirección IP no configurada"
-                    
-                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                sock.settimeout(5)
-                result = sock.connect_ex((self.ip_address, self.port))
-                sock.close()
+            if not self.printer_name:
+                return False, "Impresora no seleccionada"
+            
+            try:
+                hprinter = win32print.OpenPrinter(self.printer_name)
+                print(f"DEBUG: Impresora '{self.printer_name}' abierta exitosamente")
+                win32print.ClosePrinter(hprinter)
+                return True, "Impresora disponible"
+            except Exception as e:
+                print(f"DEBUG: Error abriendo impresora: {str(e)}")
+                return False, f"Impresora no disponible: {str(e)}"
                 
-                if result == 0:
-                    return True, "Conexión exitosa"
-                else:
-                    return False, "No se puede conectar a la impresora"
-            else:
-                if not self.printer_name:
-                    return False, "Impresora no seleccionada"
-                
-                try:
-                    hprinter = win32print.OpenPrinter(self.printer_name)
-                    print(f"DEBUG: Impresora '{self.printer_name}' abierta exitosamente")
-                    win32print.ClosePrinter(hprinter)
-                    return True, "Impresora disponible"
-                except Exception as e:
-                    print(f"DEBUG: Error abriendo impresora: {str(e)}")
-                    return False, f"Impresora no disponible: {str(e)}"
-                    
         except Exception as e:
             return False, f"Error en prueba de conexión: {str(e)}"
     
-    def test_print(self):
-        """Prueba de impresión con código simple y diagnósticos para GK420t"""
-        try:
-            print("DEBUG: Iniciando prueba de impresión...")
-            
-            # Verificar si es una impresora Zebra
-            if self.printer_name and 'zebra' in self.printer_name.lower():
-                print("DEBUG: Impresora Zebra detectada, enviando comandos de diagnóstico...")
-                self.send_zebra_diagnostic_commands()
-            
-            test_code = "TEST123"
-            return self.print_barcode(test_code, 'CODE128', 1, use_image_fallback=True)
-        except Exception as e:
-            print(f"ERROR en prueba de impresión: {str(e)}")
-            return False
+
     
-    def send_zebra_diagnostic_commands(self):
-        """Envía comandos de diagnóstico específicos para impresoras Zebra"""
-        try:
-            print("DEBUG: Enviando comandos de diagnóstico Zebra...")
-            
-            # Comando para verificar estado de la impresora
-            status_command = "~HS"
-            
-            # Comando para resetear configuración
-            reset_command = "^XA^JUS^XZ"
-            
-            # Comando de calibración automática
-            calibrate_command = "~JC"
-            
-            # Enviar comandos
-            commands = [status_command, reset_command, calibrate_command]
-            
-            for cmd in commands:
-                print(f"DEBUG: Enviando comando: {cmd}")
-                self.send_raw_command(cmd)
-                
-        except Exception as e:
-            print(f"ERROR enviando comandos diagnóstico: {str(e)}")
-    
-    def send_raw_command(self, command):
-        """Envía comando raw a la impresora"""
-        try:
-            if not self.printer_name:
-                return False
-                
-            hprinter = win32print.OpenPrinter(self.printer_name)
-            job_info = ("Zebra Diagnostic", None, "RAW")
-            job_id = win32print.StartDocPrinter(hprinter, 1, job_info)
-            win32print.StartPagePrinter(hprinter)
-            win32print.WritePrinter(hprinter, command.encode('utf-8'))
-            win32print.EndPagePrinter(hprinter)
-            win32print.EndDocPrinter(hprinter)
-            win32print.ClosePrinter(hprinter)
-            print(f"DEBUG: Comando '{command}' enviado exitosamente")
-            return True
-            
-        except Exception as e:
-            print(f"ERROR enviando comando raw: {str(e)}")
-            return False
-    
-    def gk420t_troubleshoot(self):
-        """Diagnóstico específico para Zebra GK420t"""
-        try:
-            print("=== DIAGNÓSTICO ZEBRA GK420t ===")
-            
-            # 1. Verificar conexión
-            print("1. Verificando conexión...")
-            success, message = self.test_connection()
-            print(f"   Resultado: {message}")
-            
-            if not success:
-                return False
-            
-            # 2. Verificar configuración ZPL
-            print("2. Enviando comando de configuración...")
-            config_commands = [
-                "^XA^JUS^XZ",  # Reset a configuración de fábrica
-                "^XA^MNN^XZ",  # Modo de impresión continua
-                "^XA^MMT^XZ",  # Modo de transferencia térmica
-                "^XA^MTT^XZ",  # Tipo de papel - térmico directo
-            ]
-            
-            for cmd in config_commands:
-                self.send_raw_command(cmd)
-                print(f"   Comando enviado: {cmd}")
-            
-            # 3. Calibración automática
-            print("3. Iniciando calibración...")
-            self.send_raw_command("~JC")
-            print("   Calibración iniciada (puede tomar unos segundos)")
-            
-            # 4. Test de impresión simple
-            print("4. Enviando test de configuración...")
-            test_zpl = """^XA
-^FO50,50
-^A0N,50,50
-^FDTEST GK420t^FS
-^XZ"""
-            self.send_raw_command(test_zpl)
-            print("   Test de texto enviado")
-            
-            # 5. Información adicional
-            print("\n=== INFORMACIÓN ADICIONAL ===")
-            print("- Asegúrate de que el papel esté correctamente cargado")
-            print("- Verifica que la tapa esté cerrada")
-            print("- Comprueba que no haya atascos de papel")
-            print("- La luz debe estar verde (no roja o amarilla)")
-            
-            return True
-            
-        except Exception as e:
-            print(f"ERROR en diagnóstico GK420t: {str(e)}")
-            return False
-    
-    def diagnose_printer_issues(self):
-        """
-        Ejecuta un diagnóstico completo de problemas de impresión
-        """
-        print("\n" + "="*50)
-        print("DIAGNÓSTICO DE IMPRESORA")
-        print("="*50)
-        
-        try:
-            if not self.printer_name:
-                print("❌ ERROR: No hay impresora seleccionada")
-                return False
-            
-            print(f"🖨️  Impresora seleccionada: {self.printer_name}")
-            
-            # 1. Verificar disponibilidad de la impresora
-            print("\n1. Verificando disponibilidad...")
-            try:
-                hprinter = win32print.OpenPrinter(self.printer_name)
-                printer_info = win32print.GetPrinter(hprinter, 2)
-                win32print.ClosePrinter(hprinter)
-                print("   ✅ Impresora disponible")
-                print(f"   📍 Puerto: {printer_info.get('pPortName', 'N/A')}")
-                print(f"   🔧 Driver: {printer_info.get('pDriverName', 'N/A')}")
-                print(f"   📊 Estado: {printer_info.get('Status', 0)}")
-            except Exception as e:
-                print(f"   ❌ Error accediendo a la impresora: {str(e)}")
-                return False
-            
-            # 2. Detectar tipo de impresora
-            print("\n2. Detectando tipo de impresora...")
-            capabilities = self.get_printer_capabilities()
-            if capabilities.get('is_zebra'):
-                print("   🦓 Impresora Zebra detectada (soporta ZPL)")
-            elif capabilities.get('is_pdf'):
-                print("   📄 Impresora PDF/Virtual detectada")
-            else:
-                print("   🖨️  Impresora estándar de Windows")
-            
-            # Mostrar estado detallado
-            status_msg = capabilities.get('status_message', 'Desconocido')
-            status_code = capabilities.get('status', 0)
-            if status_code == 0:
-                print(f"   ✅ Estado: {status_msg}")
-            else:
-                print(f"   ⚠️  Estado: {status_msg} (Código: {status_code})")
-                if status_code == 2:
-                    print("   ❗ PROBLEMA DETECTADO: La impresora reporta un error")
-                    print("      • Verifica que esté encendida correctamente")
-                    print("      • Revisa si hay papel cargado")
-                    print("      • Asegúrate de que la tapa esté cerrada")
-                    print("      • Comprueba que no haya atascos")
-            
-            # 3. Probar conectividad
-            print("\n3. Probando conectividad...")
-            success, message = self.test_connection()
-            if success:
-                print(f"   ✅ {message}")
-            else:
-                print(f"   ❌ {message}")
-                return False
-            
-            # 4. Test de impresión simple
-            print("\n4. Ejecutando test de impresión...")
-            try:
-                test_result = self.print_barcode("TEST123", "CODE128", 1, True)
-                if test_result:
-                    print("   ✅ Test de impresión exitoso")
-                else:
-                    print("   ❌ Test de impresión falló")
-            except Exception as e:
-                print(f"   ❌ Error en test: {str(e)}")
-            
-            # 5. Comandos de reparación automática (solo para Zebra)
-            if capabilities.get('is_zebra') and status_code != 0:
-                print("\n5. Ejecutando comandos de reparación...")
-                try:
-                    print("   🔄 Enviando reset de impresora...")
-                    self.send_raw_command("^XA^JUF^XZ")  # Reset de formato
-                    
-                    print("   📏 Enviando calibración automática...")
-                    self.send_raw_command("~JC")  # Calibración
-                    
-                    print("   ⚙️  Configurando modo térmico...")
-                    self.send_raw_command("^XA^MMT^XZ")  # Modo térmico directo
-                    
-                    print("   ✅ Comandos de reparación enviados")
-                    print("   ⏳ Espera 10-15 segundos para que se complete la calibración")
-                    
-                except Exception as e:
-                    print(f"   ❌ Error enviando comandos de reparación: {str(e)}")
-            
-            # 6. Recomendaciones
-            print(f"\n6. Recomendaciones:")
-            if capabilities.get('is_zebra'):
-                print("   • Para impresoras Zebra, asegúrate de que el papel esté correctamente cargado")
-                print("   • Verifica que la tapa esté completamente cerrada")
-                print("   • Si el estado es 'Error', prueba:")
-                print("     - Apagar y encender la impresora")
-                print("     - Verificar el papel (debe estar en el sensor)")
-                print("     - Limpiar el cabezal térmico suavemente")
-                if 'gk420' in self.printer_name.lower():
-                    print("   • ESPECÍFICO GK420t:")
-                    print("     - Usar etiquetas de 1.5\" a 4\" de ancho")
-                    print("     - Verificar que el papel pase por el sensor")
-                    print("     - Presionar el botón de la impresora para test")
-            else:
-                print("   • Verifica que la impresora esté encendida y conectada")
-                print("   • Asegúrate de que tenga papel y tinta/toner")
-                print("   • Comprueba que no haya trabajos atorados en la cola")
-            
-            print("\n" + "="*50)
-            print("DIAGNÓSTICO COMPLETADO")
-            print("="*50)
-            
-            return True
-            
-        except Exception as e:
-            print(f"❌ ERROR en diagnóstico: {str(e)}")
-            return False

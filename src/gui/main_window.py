@@ -104,24 +104,6 @@ class MainWindow:
         test_btn = ttk.Button(printer_frame, text="Probar Conexión", command=self.test_printer_connection)
         test_btn.grid(row=0, column=3, padx=(0, 10))
         
-        # Botón test impresión
-        test_print_btn = ttk.Button(printer_frame, text="Prueba Impresión", command=self.test_print)
-        test_print_btn.grid(row=0, column=4, padx=(0, 10))
-        
-        # Botón diagnóstico
-        diagnostic_btn = ttk.Button(printer_frame, text="Diagnóstico", command=self.diagnose_printer)
-        diagnostic_btn.grid(row=0, column=5, padx=(0, 10))
-        
-        # Botón reparar (solo para Zebra)
-        repair_btn = ttk.Button(printer_frame, text="Reparar Zebra", command=self.repair_zebra_printer)
-        repair_btn.grid(row=0, column=6)
-        
-        # Configuración de red (opcional)
-        ttk.Label(printer_frame, text="IP Red (opcional):").grid(row=1, column=0, sticky=tk.W, padx=(0, 10), pady=(10, 0))
-        self.ip_var = tk.StringVar()
-        ip_entry = ttk.Entry(printer_frame, textvariable=self.ip_var, width=15)
-        ip_entry.grid(row=1, column=1, sticky=tk.W, pady=(10, 0))
-        
         # === BOTONES DE ACCIÓN ===
         action_frame = ttk.Frame(main_frame)
         action_frame.grid(row=2, column=0, columnspan=2, pady=(0, 10))
@@ -133,10 +115,6 @@ class MainWindow:
         # Botón imprimir
         print_btn = ttk.Button(action_frame, text="Imprimir Códigos", command=self.print_barcodes)
         print_btn.grid(row=0, column=1, padx=(0, 10))
-        
-        # Botón generar PDF
-        pdf_btn = ttk.Button(action_frame, text="Generar PDF", command=self.generate_pdf)
-        pdf_btn.grid(row=0, column=2, padx=(0, 10))
         
         # Botón exportar
         export_btn = ttk.Button(action_frame, text="Exportar Imágenes", command=self.export_images)
@@ -174,8 +152,8 @@ class MainWindow:
         self.status_label = ttk.Label(status_frame, textvariable=self.status_var, foreground="blue")
         self.status_label.grid(row=0, column=1, sticky=tk.W, padx=(10, 0))
         
-        # Progress bar
-        self.progress = ttk.Progressbar(status_frame, mode='indeterminate')
+        # Cambiar configuración de la barra de progreso
+        self.progress = ttk.Progressbar(status_frame, mode='determinate', maximum=100)
         self.progress.grid(row=0, column=2, sticky=tk.E, padx=(10, 0))
         
         # Configurar grid weights para responsive
@@ -195,16 +173,12 @@ class MainWindow:
     
     def test_printer_connection(self):
         """Prueba la conexión con la impresora seleccionada"""
-        if not self.printer_var.get() and not self.ip_var.get():
-            messagebox.showwarning("Advertencia", "Seleccione una impresora o configure IP de red")
+        if not self.printer_var.get():
+            messagebox.showwarning("Advertencia", "Seleccione una impresora")
             return
         
         try:
-            if self.ip_var.get():
-                self.zebra_printer.set_network_printer(self.ip_var.get())
-            else:
-                self.zebra_printer.set_printer(self.printer_var.get())
-            
+            self.zebra_printer.set_printer(self.printer_var.get())
             success, message = self.zebra_printer.test_connection()
             
             if success:
@@ -214,40 +188,6 @@ class MainWindow:
                 
         except Exception as e:
             messagebox.showerror("Error", f"Error probando conexión: {str(e)}")
-    
-    def test_print(self):
-        """Realiza una prueba de impresión con código simple"""
-        if not self.printer_var.get() and not self.ip_var.get():
-            messagebox.showwarning("Advertencia", "Seleccione una impresora o configure IP de red")
-            return
-        
-        try:
-            # Configurar impresora
-            if self.ip_var.get():
-                self.zebra_printer.set_network_printer(self.ip_var.get())
-            else:
-                self.zebra_printer.set_printer(self.printer_var.get())
-            
-            # Mostrar mensaje de confirmación
-            result = messagebox.askyesno("Prueba de Impresión", 
-                                       "¿Desea imprimir un código de prueba 'TEST123'?")
-            if not result:
-                return
-            
-            # Realizar prueba de impresión
-            self.update_status("Realizando prueba de impresión...")
-            success = self.zebra_printer.test_print()
-            
-            if success:
-                messagebox.showinfo("Prueba Exitosa", "✓ Se envió el código de prueba a la impresora")
-                self.update_status("Prueba de impresión exitosa")
-            else:
-                messagebox.showerror("Prueba Fallida", "✗ No se pudo imprimir el código de prueba")
-                self.update_status("Prueba de impresión fallida")
-                
-        except Exception as e:
-            messagebox.showerror("Error", f"Error en prueba de impresión: {str(e)}")
-            self.update_status("Error en prueba de impresión")
     
     def validate_inputs(self):
         """Valida los campos de entrada"""
@@ -284,7 +224,7 @@ class MainWindow:
         
         def generate_async():
             try:
-                self.progress.start()
+                self.progress['value'] = 0  # Inicializar progreso
                 self.update_status("Generando preview...")
                 
                 desde = int(self.desde_var.get())
@@ -292,10 +232,16 @@ class MainWindow:
                 formato = self.formato_var.get()
                 formato_numero = self.formato_numero_var.get().strip()
                 
-                # Generar códigos de barras con formato personalizado
+                # Generar códigos de barras con formato personalizado usando el método original
                 self.current_barcodes = self.barcode_generator.generate_range(
                     formato, desde, hasta, formato_numero if formato_numero else None
                 )
+                
+                # Simular progreso para el usuario
+                total_steps = len(self.current_barcodes)
+                for i in range(total_steps):
+                    self.progress['value'] = ((i + 1) / total_steps) * 100
+                    self.root.update_idletasks()
                 
                 # Actualizar preview en el hilo principal
                 self.root.after(0, self.update_preview)
@@ -304,7 +250,8 @@ class MainWindow:
                 self.root.after(0, lambda: messagebox.showerror("Error", 
                                                                f"Error generando preview: {str(e)}"))
             finally:
-                self.root.after(0, self.progress.stop)
+                # Reiniciar barra de progreso a 0 después de un breve retraso
+                self.root.after(1500, lambda: self.progress.configure(value=0))
         
         # Ejecutar en hilo separado
         threading.Thread(target=generate_async, daemon=True).start()
@@ -377,8 +324,8 @@ class MainWindow:
             messagebox.showwarning("Advertencia", "Primero genere el preview")
             return
         
-        if not self.printer_var.get() and not self.ip_var.get():
-            messagebox.showwarning("Advertencia", "Seleccione una impresora o configure IP de red")
+        if not self.printer_var.get():
+            messagebox.showwarning("Advertencia", "Seleccione una impresora")
             return
         
         def print_async():
@@ -387,10 +334,7 @@ class MainWindow:
                 self.update_status("Imprimiendo...")
                 
                 # Configurar impresora
-                if self.ip_var.get():
-                    self.zebra_printer.set_network_printer(self.ip_var.get())
-                else:
-                    self.zebra_printer.set_printer(self.printer_var.get())
+                self.zebra_printer.set_printer(self.printer_var.get())
                 
                 # Imprimir cada código
                 success_count = 0
@@ -478,199 +422,6 @@ class MainWindow:
         
         # Ejecutar en hilo separado
         threading.Thread(target=export_async, daemon=True).start()
-    
-    def generate_pdf(self):
-        """Genera un archivo PDF con los códigos de barras"""
-        if not self.current_barcodes:
-            messagebox.showwarning("Advertencia", "Primero genere el preview")
-            return
-        
-        # Seleccionar ubicación del archivo
-        filename = filedialog.asksaveasfilename(
-            title="Guardar PDF como",
-            defaultextension=".pdf",
-            filetypes=[("PDF files", "*.pdf"), ("All files", "*.*")]
-        )
-        
-        if not filename:
-            return
-        
-        def pdf_async():
-            try:
-                self.progress.start()
-                self.update_status("Generando PDF...")
-                
-                # Importar generador PDF
-                from src.pdf.pdf_generator import PDFBarcodeGenerator
-                
-                pdf_generator = PDFBarcodeGenerator()
-                
-                # Generar PDF
-                success = pdf_generator.create_pdf(
-                    self.current_barcodes, 
-                    filename,
-                    f"Códigos de Barras - {self.formato_var.get()}"
-                )
-                
-                if success:
-                    self.root.after(0, lambda: messagebox.showinfo("Éxito", 
-                                                                  f"✓ PDF generado exitosamente:\n{filename}"))
-                    self.root.after(0, lambda: self.update_status("PDF generado exitosamente"))
-                    
-                    # Preguntar si desea abrir el PDF
-                    self.root.after(0, lambda: self.ask_open_pdf(filename))
-                else:
-                    self.root.after(0, lambda: messagebox.showerror("Error", 
-                                                                   "✗ No se pudo generar el PDF"))
-                    self.root.after(0, lambda: self.update_status("Error generando PDF"))
-                
-            except Exception as e:
-                self.root.after(0, lambda: messagebox.showerror("Error", 
-                                                               f"Error generando PDF: {str(e)}"))
-                self.root.after(0, lambda: self.update_status("Error generando PDF"))
-            finally:
-                self.root.after(0, self.progress.stop)
-        
-        # Ejecutar en hilo separado
-        threading.Thread(target=pdf_async, daemon=True).start()
-    
-    def ask_open_pdf(self, filename):
-        """Pregunta si desea abrir el PDF generado"""
-        try:
-            result = messagebox.askyesno("PDF Generado", 
-                                       "¿Desea abrir el PDF generado?")
-            if result:
-                import os
-                os.startfile(filename)  # Windows
-        except Exception as e:
-            print(f"Error abriendo PDF: {str(e)}")
-    
-    def diagnose_printer(self):
-        """Ejecuta diagnóstico completo de la impresora"""
-        if not self.printer_var.get():
-            messagebox.showwarning("Advertencia", "Seleccione una impresora primero")
-            return
-        
-        try:
-            # Configurar impresora
-            self.zebra_printer.set_printer(self.printer_var.get())
-            
-            # Mostrar ventana de información
-            messagebox.showinfo("Diagnóstico de Impresora", 
-                              "Se ejecutará un diagnóstico completo.\n\n" +
-                              "Durante el proceso:\n" +
-                              "• Se verificará la conectividad\n" +
-                              "• Se detectará el tipo de impresora\n" +
-                              "• Se ejecutará un test de impresión\n" +
-                              "• Se mostrarán recomendaciones\n\n" +
-                              "Revisa la consola para ver los detalles.")
-            
-            # Ejecutar diagnóstico
-            self.update_status("Ejecutando diagnóstico de impresora...")
-            success = self.zebra_printer.diagnose_printer_issues()
-            
-            if success:
-                messagebox.showinfo("Diagnóstico Completado", 
-                                  "✓ Diagnóstico completado exitosamente.\n\n" +
-                                  "Revisa la consola para ver todos los detalles del diagnóstico.\n\n" +
-                                  "Si sigues teniendo problemas:\n" +
-                                  "1. Verifica las conexiones físicas\n" +
-                                  "2. Reinstala los drivers de la impresora\n" +
-                                  "3. Intenta con otra impresora\n" +
-                                  "4. Contacta al soporte técnico")
-                self.update_status("Diagnóstico completado")
-            else:
-                messagebox.showerror("Diagnóstico Fallido", 
-                                   "✗ El diagnóstico encontró problemas.\n\n" +
-                                   "Revisa la consola para ver los detalles específicos.\n\n" +
-                                   "Acciones sugeridas:\n" +
-                                   "• Reinicia la impresora\n" +
-                                   "• Verifica los cables\n" +
-                                   "• Actualiza los drivers")
-                self.update_status("Diagnóstico encontró problemas")
-                
-        except Exception as e:
-            messagebox.showerror("Error", f"Error ejecutando diagnóstico: {str(e)}")
-            self.update_status("Error en diagnóstico")
-    
-    def repair_zebra_printer(self):
-        """Ejecuta comandos de reparación para impresoras Zebra"""
-        if not self.printer_var.get():
-            messagebox.showwarning("Advertencia", "Seleccione una impresora Zebra primero")
-            return
-        
-        # Verificar que sea una impresora Zebra
-        printer_name = self.printer_var.get().lower()
-        if 'zebra' not in printer_name and 'zdesigner' not in printer_name and 'gk420' not in printer_name:
-            result = messagebox.askyesno("Confirmación", 
-                                       f"La impresora '{self.printer_var.get()}' no parece ser una Zebra.\n¿Continuar de todas formas?")
-            if not result:
-                return
-        
-        try:
-            # Configurar impresora
-            self.zebra_printer.set_printer(self.printer_var.get())
-            
-            # Mostrar mensaje informativo
-            messagebox.showinfo("Reparación de Impresora Zebra", 
-                              "Se ejecutarán comandos de reparación automática:\n\n" +
-                              "1. Reset de configuración\n" +
-                              "2. Calibración automática del papel\n" +
-                              "3. Configuración de modo térmico\n" +
-                              "4. Test de impresión\n\n" +
-                              "IMPORTANTE:\n" +
-                              "• Asegúrate de que haya papel cargado\n" +
-                              "• La tapa debe estar cerrada\n" +
-                              "• No muevas la impresora durante el proceso")
-            
-            # Ejecutar comandos de reparación
-            self.update_status("Reparando impresora Zebra...")
-            
-            print("=== INICIANDO REPARACIÓN ZEBRA ===")
-            
-            # 1. Reset
-            print("1. Enviando reset...")
-            self.zebra_printer.send_raw_command("^XA^JUF^XZ")
-            
-            # 2. Calibración
-            print("2. Enviando calibración...")
-            self.zebra_printer.send_raw_command("~JC")
-            
-            # 3. Configurar modo térmico
-            print("3. Configurando modo térmico...")
-            self.zebra_printer.send_raw_command("^XA^MMT^XZ")
-            
-            # 4. Test simple
-            print("4. Enviando test de configuración...")
-            test_zpl = """^XA
-^FO50,50
-^A0N,30,30
-^FDIMPRESORA REPARADA^FS
-^FO50,100
-^BCN,40,Y,N,N
-^FDTEST123^FS
-^XZ"""
-            self.zebra_printer.send_raw_command(test_zpl)
-            
-            print("=== REPARACIÓN COMPLETADA ===")
-            
-            messagebox.showinfo("Reparación Completada", 
-                              "✅ Comandos de reparación enviados exitosamente.\n\n" +
-                              "La impresora debería:\n" +
-                              "• Calibrarse automáticamente (15-30 segundos)\n" +
-                              "• Imprimir una etiqueta de prueba\n" +
-                              "• Estar lista para usar\n\n" +
-                              "Si no imprime:\n" +
-                              "1. Espera a que termine la calibración\n" +
-                              "2. Verifica el papel y la tapa\n" +
-                              "3. Presiona el botón de la impresora\n" +
-                              "4. Intenta imprimir de nuevo")
-            
-            self.update_status("Impresora Zebra reparada")
-            
-        except Exception as e:
-            messagebox.showerror("Error", f"Error reparando impresora: {str(e)}")
-            self.update_status("Error en reparación")
     
     def update_status(self, message):
         """Actualiza el mensaje de estado"""
