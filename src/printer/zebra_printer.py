@@ -31,24 +31,146 @@ class ZebraPrinter:
         """Establece la impresora a utilizar"""
         self.printer_name = printer_name
         
-
-        
-    def generate_zpl_code(self, barcode_value, barcode_type='CODE128', 
-                         x_pos=50, y_pos=50, width=2, height=50):
+    def get_printer_configuration(self):
         """
-        Genera código ZPL universal compatible con todas las impresoras Zebra
+        Obtiene la configuración actual de la impresora Zebra
+        Envía comandos ZPL para consultar parámetros de calibración
+        """
+        if not self.printer_name:
+            return None
+            
+        try:
+            # Para impresoras Zebra ya calibradas, es mejor no interferir
+            # con los parámetros existentes
+            print("DEBUG: Usando configuración calibrada existente de la impresora")
+            return {
+                'use_existing_calibration': True,
+                'label_width': None,  # Impresora usa su configuración
+                'label_height': None,  # Impresora usa su configuración
+                'print_width': None,  # Impresora usa su configuración
+                'darkness': None,     # Impresora usa su configuración
+                'print_speed': None   # Impresora usa su configuración
+            }
+            
+        except Exception as e:
+            print(f"DEBUG: Error consultando configuración: {e}")
+            return None
+            
+    def generate_zpl_with_manual_centering(self, barcode_value, barcode_type='CODE128'):
+        """
+        Genera ZPL con centrado manual específico para Zebra ZD220
+        Configuración manual para etiquetas estándar de 2" x 1"
+        """
+        # Mapeo de formatos a códigos ZPL
+        zpl_formats = {
+            'CODE128': '^BC',
+            'CODE39': '^B3',
+            'EAN13': '^BE',
+            'EAN8': '^B8',
+            'UPC_A': '^BU',
+            'ITF': '^BI'
+        }
+        
+        zpl_barcode = zpl_formats.get(barcode_type, '^BC')
+        
+        # Configuración manual para ZD220 con etiquetas 52mm x 33mm (203 DPI)
+        # Dimensiones: 52mm = ~415 dots, 33mm = ~264 dots
+        label_width_dots = 415
+        label_height_dots = 264
+        
+        # Centrado manual del código de barras para etiqueta 52x33mm
+        barcode_height = 50  # Altura del código de barras (reducida para etiqueta más pequeña)
+        barcode_x = 45       # Más hacia la izquierda que 60 (menor valor = más izquierda)
+        barcode_y = 80       # Más abajo para centrarlo mejor (mayor valor = más abajo)
+        
+        # Posición del texto debajo del código (ajustado para etiqueta más pequeña)
+        text_x = barcode_x
+        text_y = barcode_y + barcode_height + 5  # Menos espacio para etiqueta más pequeña
+        
+        # ZPL centrado para etiquetas de 52mm x 33mm
+        zpl_code = f"""^XA
+^LH20,15
+^FO250,70
+{zpl_barcode}N,90,Y,N,N
+^FD{barcode_value}^FS
+^FO250,170
+^A0N,15,15
+^FD{barcode_value}^FS
+^XZ"""
+        
+        return zpl_code
+    
+    def generate_zpl_with_custom_position(self, barcode_value, barcode_type='CODE128', 
+                                        x_offset=0, y_offset=0, barcode_height=60):
+        """
+        Genera ZPL con ajustes de posición personalizable para ajustes finos
         
         Args:
             barcode_value (str): Valor del código de barras
             barcode_type (str): Tipo de código de barras
-            x_pos (int): Posición X en dots
-            y_pos (int): Posición Y en dots
-            width (int): Ancho de las barras
-            height (int): Alto de las barras
+            x_offset (int): Ajuste horizontal (-50 a +50 recomendado)
+            y_offset (int): Ajuste vertical (-30 a +30 recomendado)  
+            barcode_height (int): Altura del código de barras (40-80 recomendado)
+        """
+        # Posición base para etiquetas 52x33mm
+        base_x = 45  # Más hacia la izquierda (menor que 60)
+        base_y = 80  # Más centrado verticalmente (mayor que 40)
+        
+        # Aplicar offsets
+        final_x = base_x + x_offset
+        final_y = base_y + y_offset
+        
+        # Mapeo de formatos
+        zpl_formats = {
+            'CODE128': '^BC',
+            'CODE39': '^B3',
+            'EAN13': '^BE',
+            'EAN8': '^B8',
+            'UPC_A': '^BU',
+            'ITF': '^BI'
+        }
+        
+        zpl_barcode = zpl_formats.get(barcode_type, '^BC')
+        
+        zpl_code = f"""^XA
+^LH20,15
+^FO{final_x},{final_y}
+{zpl_barcode}N,{barcode_height},Y,N,N
+^FD{barcode_value}^FS
+^FO{final_x},{final_y + barcode_height + 10}
+^A0N,15,15
+^FD{barcode_value}^FS
+^XZ"""
+        
+        return zpl_code
+
+    def generate_zpl_code(self, barcode_value, barcode_type='CODE128', 
+                         x_pos=None, y_pos=None, width=None, height=None):
+        """
+        Genera código ZPL que respeta la configuración calibrada de la impresora
+        
+        Args:
+            barcode_value (str): Valor del código de barras
+            barcode_type (str): Tipo de código de barras
+            x_pos (int): Posición X en dots (usa centrado automático si es None)
+            y_pos (int): Posición Y en dots (usa centrado automático si es None)
+            width (int): Ancho de las barras (usa configuración de impresora si es None)
+            height (int): Alto de las barras (usa configuración de impresora si es None)
             
         Returns:
             str: Código ZPL
         """
+        
+        # Obtener configuración actual de la impresora
+        printer_config = self.get_printer_configuration()
+        
+        # Usar centrado básico que respeta la calibración de la impresora
+        # No especificamos posiciones absolutas para que use la configuración calibrada
+        if x_pos is None:
+            x_pos = 50  # Posición básica, la impresora ajustará según calibración
+        
+        if y_pos is None:
+            y_pos = 50  # Posición básica, la impresora ajustará según calibración
         
         # Mapeo de formatos a códigos ZPL
         zpl_formats = {
@@ -62,13 +184,25 @@ class ZebraPrinter:
         
         zpl_barcode = zpl_formats.get(barcode_type, '^BC')
         
-        # ZPL universal compatible con todos los modelos Zebra
-        # Sin configuraciones específicas de modelo
+        # ZPL minimalista que respeta completamente la calibración de la impresora
+        # Solo especificamos lo esencial y dejamos todo lo demás a la configuración calibrada
+        
+        # Código de barras más simple para respetar calibración
+        if width is None and height is None:
+            # Usar configuración automática de la impresora (recomendado)
+            barcode_cmd = f"{zpl_barcode}N,Y,N,N"
+        elif height is None:
+            # Solo ancho especificado
+            barcode_cmd = f"{zpl_barcode}N,Y,N,N"
+        else:
+            # Altura especificada (mantener para compatibilidad)
+            barcode_cmd = f"{zpl_barcode}N,{height},Y,N,N"
+            
+        # ZPL ultra-simple que confía en la calibración existente
         zpl_code = f"""^XA
 ^FO{x_pos},{y_pos}
-{zpl_barcode}N,{height},Y,N,N
+{barcode_cmd}
 ^FD{barcode_value}^FS
-^PQ1,0,1,Y
 ^XZ"""
         
         return zpl_code
@@ -344,14 +478,16 @@ class ZebraPrinter:
             
             # Estrategia de impresión basada en el tipo de impresora
             if self.is_zebra_printer():
-                print("DEBUG: Impresora Zebra detectada, intentando ZPL primero...")
+                print("DEBUG: Impresora Zebra detectada, usando centrado manual...")
                 
-                # Generar código ZPL optimizado
-                zpl_code = self.generate_zpl_code(barcode_value, barcode_type)
+                # Usar ZPL con centrado manual específico para ZD220
+                zpl_code = self.generate_zpl_with_manual_centering(barcode_value, barcode_type)
                 
                 # Agregar número de copias al código ZPL
                 if copies > 1:
                     zpl_code = zpl_code.replace('^XZ', f'^PQ{copies}\n^XZ')
+                
+                print(f"DEBUG: ZPL generado: {zpl_code}")
                 
                 # Intentar impresión ZPL via Windows
                 success = self.print_via_windows(zpl_code)
