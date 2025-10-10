@@ -87,14 +87,11 @@ class ZebraPrinter:
         text_x = barcode_x
         text_y = barcode_y + barcode_height + 5  # Menos espacio para etiqueta más pequeña
         
-        # ZPL centrado para etiquetas de 52mm x 33mm
+        # ZPL centrado para etiquetas de 52mm x 33mm - solo código de barras
         zpl_code = f"""^XA
 ^LH20,15
 ^FO250,70
 {zpl_barcode}N,90,Y,N,N
-^FD{barcode_value}^FS
-^FO250,170
-^A0N,15,15
 ^FD{barcode_value}^FS
 ^XZ"""
         
