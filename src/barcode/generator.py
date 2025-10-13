@@ -121,3 +121,88 @@ class BarcodeGenerator:
         except Exception as e:
             print(f"Error guardando archivo {filename}: {str(e)}")
             return False
+    
+    def generate_barcode_with_text(self, barcode_format, barcode_value, additional_text=None):
+        """
+        Genera un código de barras con texto adicional debajo
+        
+        Args:
+            barcode_format (str): Formato del código de barras
+            barcode_value (str): Valor del código de barras  
+            additional_text (str): Texto adicional para mostrar debajo del código
+        
+        Returns:
+            PIL.Image: Imagen del código de barras con texto adicional
+        """
+        try:
+            # Primero generar el código de barras normal
+            barcode_image = self.generate_barcode(barcode_format, barcode_value)
+            
+            # Si no hay texto adicional, retornar la imagen original
+            if not additional_text:
+                return barcode_image
+            
+            # Importar PIL para manipulación de texto
+            from PIL import Image, ImageDraw, ImageFont
+            
+            # Crear una imagen más grande para acomodar el código y el nombre
+            original_width, original_height = barcode_image.size
+            new_height = original_height + 80  # Espacio para código y nombre
+            
+            # Crear nueva imagen con fondo blanco
+            new_image = Image.new('RGB', (original_width, new_height), 'white')
+            
+            # Pegar la imagen del código de barras en la parte superior
+            new_image.paste(barcode_image, (0, 0))
+            
+            # Configurar el dibujo para el texto
+            draw = ImageDraw.Draw(new_image)
+            
+            try:
+                # Fuente más grande para el código
+                font_codigo = ImageFont.truetype("arial.ttf", 16)
+                # Fuente más pequeña para el nombre
+                font_nombre = ImageFont.truetype("arial.ttf", 12)
+            except:
+                try:
+                    font_codigo = ImageFont.load_default()
+                    font_nombre = ImageFont.load_default()
+                except:
+                    font_codigo = None
+                    font_nombre = None
+            
+            # 1. Dibujar el código debajo del código de barras
+            if font_codigo:
+                code_bbox = draw.textbbox((0, 0), barcode_value, font=font_codigo)
+                code_width = code_bbox[2] - code_bbox[0]
+            else:
+                code_width = len(barcode_value) * 10
+            
+            code_x = (original_width - code_width) // 2
+            code_y = original_height + 5
+            
+            draw.text((code_x, code_y), barcode_value, fill='black', font=font_codigo)
+            
+            # 2. Dibujar el nombre debajo del código (si hay espacio)
+            if additional_text:
+                # Truncar nombre si es muy largo
+                if len(additional_text) > 35:
+                    additional_text = additional_text[:35] + "..."
+                
+                if font_nombre:
+                    name_bbox = draw.textbbox((0, 0), additional_text, font=font_nombre)
+                    name_width = name_bbox[2] - name_bbox[0]
+                else:
+                    name_width = len(additional_text) * 8
+                
+                name_x = (original_width - name_width) // 2
+                name_y = code_y + 25  # Debajo del código
+                
+                draw.text((name_x, name_y), additional_text, fill='blue', font=font_nombre)
+            
+            return new_image
+            
+        except Exception as e:
+            print(f"Error generando código de barras con texto: {str(e)}")
+            # En caso de error, retornar la imagen original del código
+            return self.generate_barcode(barcode_format, barcode_value)

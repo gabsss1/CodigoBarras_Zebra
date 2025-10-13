@@ -56,10 +56,15 @@ class ZebraPrinter:
             print(f"DEBUG: Error consultando configuración: {e}")
             return None
             
-    def generate_zpl_with_manual_centering(self, barcode_value, barcode_type='CODE128'):
+    def generate_zpl_with_manual_centering(self, barcode_value, barcode_type='CODE128', nombre=None):
         """
         Genera ZPL con centrado manual específico para Zebra ZD220
         Configuración manual para etiquetas estándar de 2" x 1"
+        
+        Args:
+            barcode_value (str): Valor del código de barras
+            barcode_type (str): Tipo de código de barras
+            nombre (str, optional): Nombre a incluir en la etiqueta
         """
         # Mapeo de formatos a códigos ZPL
         zpl_formats = {
@@ -87,11 +92,24 @@ class ZebraPrinter:
         text_x = barcode_x
         text_y = barcode_y + barcode_height + 5  # Menos espacio para etiqueta más pequeña
         
-        # ZPL centrado para etiquetas de 52mm x 33mm - solo código de barras
-        zpl_code = f"""^XA
+        # ZPL centrado para etiquetas de 52mm x 33mm - TAMAÑOS GRANDES
+        if nombre:
+            # Con nombre: código más grande arriba, nombre más grande abajo
+            zpl_code = f"""^XA
 ^LH20,15
-^FO250,70
+^FO260,15
 {zpl_barcode}N,90,Y,N,N
+^FD{barcode_value}^FS
+^FO260,135
+^A0N,20,20
+^FD{nombre[:32]}^FS
+^XZ"""
+        else:
+            # Sin nombre: solo código de barras extra grande y centrado
+            zpl_code = f"""^XA
+^LH20,15
+^FO260,40
+{zpl_barcode}N,120,Y,N,N
 ^FD{barcode_value}^FS
 ^XZ"""
         
@@ -457,7 +475,7 @@ class ZebraPrinter:
     
 
     
-    def print_barcode(self, barcode_value, barcode_type='CODE128', copies=1, use_image_fallback=True):
+    def print_barcode(self, barcode_value, barcode_type='CODE128', copies=1, use_image_fallback=True, nombre=None):
         """
         Imprime código de barras usando la mejor estrategia según el tipo de impresora
         
@@ -466,6 +484,7 @@ class ZebraPrinter:
             barcode_type (str): Tipo de código
             copies (int): Número de copias
             use_image_fallback (bool): Usar impresión como imagen si ZPL falla
+            nombre (str, optional): Nombre a incluir en la etiqueta
             
         Returns:
             bool: True si la impresión fue exitosa
@@ -478,7 +497,7 @@ class ZebraPrinter:
                 print("DEBUG: Impresora Zebra detectada, usando centrado manual...")
                 
                 # Usar ZPL con centrado manual específico para ZD220
-                zpl_code = self.generate_zpl_with_manual_centering(barcode_value, barcode_type)
+                zpl_code = self.generate_zpl_with_manual_centering(barcode_value, barcode_type, nombre)
                 
                 # Agregar número de copias al código ZPL
                 if copies > 1:
